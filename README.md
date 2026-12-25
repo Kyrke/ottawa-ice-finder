@@ -1,5 +1,7 @@
 # Ottawa Ice Finder
 
+[**Open Ottawa Ice Finder**](https://kyrke.github.io/ottawa-ice-finder/)
+
 Find indoor public and family skating in Ottawa by date, time and distance. Compare cycling and driving times, star rinks, see a weekend together, or export a skate to your calendar. This independent project excludes adult-only sessions. Always check rink notices before leaving.
 
 ## Try it locally
@@ -27,7 +29,7 @@ node --test tests/*.cjs
 
 Create a short-lived branch, make one change, add a regression test and open a pull request against main. Review the diff and test results before merging. Keep home addresses, personal screenshots and tokens out of issues and commits.
 
-The GitHub workflow checks code only. The existing private site handles production releases and its daily schedule refresh independently. Changes here need a separate release step.
+GitHub Actions tests pushes and pull requests. Successful builds of main publish the dist folder to GitHub Pages. The app checks schedules in the browser. To update the bundled fallback, review and commit the refreshed JSON files.
 
 ## Credits
 
