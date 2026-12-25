@@ -1,0 +1,7 @@
+.openai/
+.env*
+.DS_Store
+node_modules/
+*.tmp
+*.csv
+*.log
