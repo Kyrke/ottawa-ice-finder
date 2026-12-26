@@ -126,10 +126,10 @@ function direct(a,b){
  const h=Math.sin((a[1]-b[1])*rad/2)**2+Math.cos(a[1]*rad)*Math.cos(b[1]*rad)*Math.sin((a[0]-b[0])*rad/2)**2
  return 12742*Math.asin(Math.sqrt(h))
 }
-const routeKey=()=>point.xy.map(x=>x.toFixed(4)).join(',')+'|'+mode
+const routeKey=()=>(point?.xy||trips.origins[val('origin')]).map(x=>x.toFixed(4)).join(',')+'|'+mode
 function journey(f){
  const dest=[f.longitude,f.latitude]
- const path=point?cache.get(routeKey())?.routes?.get(f.name):trips.routes[val('origin')]?.[f.name]?.[mode]
+ const path=(point||swimming)?cache.get(routeKey())?.routes?.get(f.name):trips.routes[val('origin')]?.[f.name]?.[mode]
  if(path)return {km:path[0],min:path[1]}
  if(!inside(dest))return {}
  return {km:direct(point?.xy||trips.origins[val('origin')],dest),straight:true}
@@ -149,13 +149,13 @@ async function fetchRoutes(key,facilities){
   })
  }catch{entry.failed=true}
  entry.pending=false
- if(point&&key===routeKey())render()
+ if((point||swimming)&&key===routeKey())render()
 }
 function updateRoutes(){
  clearTimeout(timer)
  $('retry').hidden=true
  $('routeNote').textContent=''
- if(!point)return
+ if(!point&&!swimming)return
  const key=routeKey(),entry=cache.get(key)
  if(!entry){
   const fs=[...new Map([...data.map(r=>r.f),...trips.extra].map(f=>[f.name,f])).values()].filter(f=>inside([f.longitude,f.latitude]))

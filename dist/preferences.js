@@ -5,7 +5,7 @@ const starred=f=>stars.has(starKey(f))
 function savePrefs(){
  try{
   localStorage.setItem('icePrefs',JSON.stringify([val('origin'),mode]))
-  localStorage.setItem('iceFilters',JSON.stringify(Object.fromEntries(prefs.map(k=>[k,val(k)]))))
+  localStorage.setItem((swimming?'poolFilters':'iceFilters'),JSON.stringify(Object.fromEntries(prefs.map(k=>[k,val(k)]))))
  }catch{}
 }
 function pick(key){
@@ -21,9 +21,9 @@ function pick(key){
 }
 function bindPrefs(){
  try{
-  const saved=JSON.parse(localStorage.getItem('iceFilters')||'{}')
+  const saved=JSON.parse(localStorage.getItem((swimming?'poolFilters':'iceFilters'))||'{}')
   for(const k of prefs)if([...$(k).options].some(o=>o.value===saved[k]))$(k).value=saved[k]
-  stars=new Set(JSON.parse(localStorage.getItem('iceStars')||'[]'))
+  stars=new Set(JSON.parse(localStorage.getItem((swimming?'poolStars':'iceStars'))||'[]'))
   if(localStorage.getItem('iceAutoHome')==='yes'&&home)activate(home)
  }catch{}
  $('shortcuts').onclick=e=>{if(e.target.dataset.pick)pick(e.target.dataset.pick)}
@@ -34,7 +34,7 @@ function bindPrefs(){
   if(!b)return
   const f=visibleRows[+b.dataset.star].f,key=starKey(f)
   if(stars.has(key))stars.delete(key);else stars.add(key)
-  try{localStorage.setItem('iceStars',JSON.stringify([...stars]))}catch{$('starHint').textContent='Favourites will last for this visit only.'}
+  try{localStorage.setItem((swimming?'poolStars':'iceStars'),JSON.stringify([...stars]))}catch{$('starHint').textContent='Favourites will last for this visit only.'}
   render()
   const target=$('results').querySelector('[data-star="'+b.dataset.star+'"]')||$('stars')
   target.focus({preventScroll:true})
@@ -46,9 +46,10 @@ function toolsState(){
  for(const b of $('shortcuts').children)b.setAttribute('aria-pressed',shortcut===b.dataset.pick)
  $('stars').textContent='★ Favourites only'+(stars.size?' · '+stars.size:'')
  $('stars').setAttribute('aria-pressed',onlyStars)
- $('starHint').textContent=onlyStars&&!stars.size?'Tap Favourites only again, then star a rink to save it.':''
+ $('starHint').textContent=onlyStars&&!stars.size?'Tap Favourites only again, then star a facility to save it.':''
 }
 function fee(r){
+ if(r.swim)return 'Check pool rates'
  if(r.free)return 'Free · Sensplex'
  const weekday=day(r.date).getUTCDay()
  if(r.playFree||/play free/i.test(r.a?.rawActivity||'')||weekday===6&&r.date.startsWith('2026'))return 'Play Free · child + adult'

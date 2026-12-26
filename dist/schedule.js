@@ -54,7 +54,7 @@ function notices(html,ref){
 }
 function excluded(r,d){
  const {f,a,start,kind,actions}=r
- if(actions.some(x=>x.dates.includes(d)&&(x.closed||x.replace&&a?.weekday!==d&&!r.special||x.cancel&&(!x.start||x.start===start)&&kind===x.kind)))return true
+ if(actions.some(x=>x.dates.includes(d)&&(x.closed||x.replace&&a?.weekday!==d&&!r.special||x.cancel&&(!x.start||x.start===start)&&(kind===x.kind||kind==="Slide"&&x.kind==="Public"))))return true
  // Two construction notices do not use the dated list format.
  if(/Tom Brown/.test(f.name)&&d>='2026-12-19'&&d<'2027-02-01'&&start<'16:00'&&day(d).getUTCDay()%6&&/daytime programs cancelled/i.test(r.notice))return true
  if(/Dulude/.test(f.name)&&d>='2027-01-07'&&day(d).getUTCDay()===4&&start==='12:00'&&/changed from Public Skating to Hockey/i.test(r.notice))return true
@@ -86,4 +86,33 @@ function readSheet(csv,name){
  }
  if(!count)throw Error('missing rows')
  return {updated,through,times:[...rows.values()]}
+}
+
+// Keep pool and arena notices separate at multi-use facilities.
+function swimType(name){
+ if(name==='wave swim')return 'Wave'
+ if(name==='leisure swim')return 'Leisure'
+ if(/^public swim(?: -)? with slide$/.test(name))return 'Slide'
+ if(/^public swim(?: with no slide| - (?:25 ?m(?:etre)?|therapeutic|shared|leisure|warm) pool(?: only)?| - wave tank and warm pool)?$/.test(name))return 'Public'
+}
+function poolActions(html,ref){
+ const actions=[]
+ const sections=html.split(/(?=<h[2-6]\b)/i).filter(s=>!/^<h[2-6][^>]*>(?:<[^>]+>)*\s*(?:Arena|Community Centre|Fitness Centre|Ice Rink)\b/i.test(s))
+ const text=sections.join('').replace(/<\/?(?:span|strong|em|b|a)\b[^>]*>/gi,'').replace(/&nbsp;|\s+/g,' ')
+ for(const m of text.matchAll(/<(?:li|p)\b[^>]*>([^<]+)(?:<ul[^>]*>([\s\S]*?)<\/ul>)?\s*<\/(?:li|p)>/gi)){
+  let dates
+  try{dates=noticeDates(m[1].trim(),ref)}catch{continue}
+  if(!dates.length)continue
+  for(const part of [m[1],...(m[2]||'').split(/<li[^>]*>/i)]){
+   const line=part.replace(/<[^>]+>/g,' ').trim()
+   if(/s\s*ee (winter break|march break|holiday|summer|special) schedule/i.test(line))actions.push({dates,replace:true})
+   if(/,\s*closed\b|(?:facility|the pool(?: and sauna)?) (?:is|are) closed(?! at)|all (?:swims|aquatic programs|programs) cancel/i.test(line))actions.push({dates,closed:true})
+   const cancel=line.match(/\b(public|wave|leisure) swim\b.*cancel(?:l)?ed/i)
+   if(cancel){
+    const t=line.match(/(noon|\d{1,2}(?::\d\d)?(?: *(?:am|pm))?)\s*(?:to|–|-)\s*\d{1,2}(?::\d\d)? *(am|pm)/i)
+    actions.push({dates,cancel:true,kind:swimType(cancel[1].toLowerCase()+' swim'),start:t?time24(t[1],t[2]):null})
+   }
+  }
+ }
+ return actions
 }

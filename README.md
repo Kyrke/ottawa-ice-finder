@@ -34,3 +34,9 @@ GitHub Actions tests pushes and pull requests. Successful builds of main publish
 ## Credits
 
 Preserve the attribution supplied in the schedule feed and displayed in the app, the City of Ottawa municipal data credits, OpenStreetMap credits and the bundled Leaflet licence. Review third-party reuse terms before public distribution. No open-source licence has been selected for the original app code.
+
+## Swimming
+
+[Open swimming](https://kyrke.github.io/ottawa-ice-finder/?activity=swim) for indoor public, wave and leisure swims. “With slide” requires an explicit session label. Check the facility for current availability and admission rules. Home and travel mode are shared. Favourites and filters are separate for each activity.
+
+Run `node refresh-pools.cjs` for the swimming snapshot, or pass the path to a downloaded OttRec JSON export. Review changes to `dist/pools.json` and source notices before running the tests and publishing. The pool feed and skating feeds can be refreshed independently.

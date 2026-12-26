@@ -13,7 +13,7 @@ function filterTrips(rows){
  const current=local().slice(11,16)
  const prep=+val('prep'),lace=+val('lace'),minimum=+val('minimum'),wait=+val('wait')
  const missing=rows.filter(r=>!Number.isFinite(r.min)).length
- $('nowNote').textContent='Ottawa time '+clock(current)+'. Includes sessions already underway if enough ice time remains.'+(missing?' Excluding '+missing+' without travel estimates.':'')
+ $('nowNote').textContent='Ottawa time '+clock(current)+'. Includes sessions already underway if enough time remains.'+(missing?' Excluding '+missing+' without travel estimates.':'')
  return rows.map(r=>evaluateTrip(r,minutes(current),prep,lace,minimum,wait)).filter(Boolean)
 }
 function switchMode(next){
@@ -36,9 +36,9 @@ function utcTime(d,t){
  return new Date(nominal*2-Date.parse(eastern.replace(' ','T')+'Z')).toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
 }
 function eventInfo(r,d){
- return {title:r.kind+' skate · '+r.f.name,start:utcTime(d,r.start),end:utcTime(d,r.end),
+ return {title:(r.swim?r.a.name:r.kind+' skate')+' · '+r.f.name,start:utcTime(d,r.start),end:utcTime(d,r.end),
  location:r.f.name+', '+r.f.address+(r.free?', Ottawa, ON':''),
- note:'Check the rink schedule before leaving. This calendar event does not reserve a spot.\n'+r.f.url}
+ note:'Check the facility schedule before leaving. This calendar event does not reserve a spot.\n'+r.f.url}
 }
 function foldLine(line){
  const enc=new TextEncoder()
@@ -63,7 +63,7 @@ function openCalendar(r,d){
  $('eventName').textContent=e.title
  $('eventWhen').textContent=fmt(d,{weekday:'long',month:'long',day:'numeric'})+' · '+clock(r.start)+' – '+clock(r.end)+' Ottawa time'
  if(previousFile)URL.revokeObjectURL(previousFile)
- const file=new File([calendarText(r,d)],'skate-'+d+'.ics',{type:'text/calendar;charset=utf-8'})
+ const file=new File([calendarText(r,d)],(r.swim?'swim-':'skate-')+d+'.ics',{type:'text/calendar;charset=utf-8'})
  previousFile=URL.createObjectURL(file)
  $('ical').href=previousFile;$('ical').download=file.name
  $('google').href='https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:e.title,dates:e.start+'/'+e.end,location:e.location,details:e.note})
@@ -81,7 +81,7 @@ function previewMap(rows){
  if(!map){
   map=L.map('rinkMap',{scrollWheelZoom:false}).setView([45.4,-75.7],11)
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'})
-   .on('tileerror',()=>{$('tileIssue').textContent='Some streets could not load. Use the rink list for directions.'}).addTo(map)
+   .on('tileerror',()=>{$('tileIssue').textContent='Some streets could not load. Use the results list for directions.'}).addTo(map)
   pins=L.layerGroup().addTo(map)
   $('fit').onclick=()=>{lastBounds='';previewMap(visibleRows)}
  }
@@ -109,7 +109,7 @@ function previewMap(rows){
   const icon=L.divIcon({className:'rinkPin',html:String(number),iconSize:[30,30]})
   L.marker(xy,{icon,title:name,alt:name}).addTo(pins).bindPopup(box,{maxWidth:245})
  }
- $('mapText').textContent=number+' rink'+(number===1?'':'s')+' · Orange marks your start. Tap a pin for times.'
+ $('mapText').textContent=number+(swimming?' pool':' rink')+(number===1?'':'s')+' · Orange marks your start. Tap a pin for times.'
  const key=JSON.stringify(coords)
  if(lastBounds!==key){map.fitBounds(coords,{padding:[30,30],maxZoom:14,animate:false});lastBounds=key}
 }
@@ -143,7 +143,7 @@ function rankSkates(rows,{date,now,prep,lace,minimum,immediate}){
   r.delay=wait
   r.score=usable-2*travel-wait
   r.noFee=fee(r).startsWith('Free')||fee(r).startsWith('Play Free')
-  r.reason=usable+' min on ice · ~'+(2*travel)+' min round trip'+(wait?' · '+wait+' min before start':'')
+  r.reason=usable+(r.swim?' min swimming · ~':' min on ice · ~')+(2*travel)+' min round trip'+(wait?' · '+wait+' min before start':'')
  }
  rows.sort((a,b)=>a.date.localeCompare(b.date)||b.score-a.score||Number(b.noFee)-Number(a.noFee)||a.min-b.min||a.start.localeCompare(b.start))
  for(const r of rows){
@@ -152,7 +152,7 @@ function rankSkates(rows,{date,now,prep,lace,minimum,immediate}){
   picks.set(r.date,r)
   const nearest=rows.filter(x=>x.date===r.date&&Number.isFinite(x.score)).sort((a,b)=>a.min-b.min)[0]
   if(nearest.min<r.min&&r.usable>nearest.usable){
-   r.comparison=(r.usable-nearest.usable)+' more min on ice for '+(r.min-nearest.min)+' extra min each way compared with '+nearest.f.name+'.'
+   r.comparison=(r.usable-nearest.usable)+(r.swim?' more min swimming for ':' more min on ice for ')+(r.min-nearest.min)+' extra min each way compared with '+nearest.f.name+'.'
   }
  }
  return picks.size
